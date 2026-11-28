@@ -4,12 +4,7 @@
 // @get-bb/plugin-sdk/app come from the BB app at load time, so this file is
 // loaded by BB and never imported directly.
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  definePluginApp,
-  experimental_useComposerCommandSearch,
-  useComposer,
-  useRpc,
-} from "@get-bb/plugin-sdk/app";
+import { definePluginApp, useComposer, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract, Template } from "./server";
 import "./app.css";
 
@@ -18,7 +13,7 @@ const ARGUMENTS_TOKEN = "$ARGUMENTS";
 
 // The rich-text rule runs synchronously and cannot await the settings RPC, so
 // the loaded trigger is cached here and the next draft change repaints with it.
-let triggerChar = "/";
+let triggerChar = "=";
 
 type TemplateList = { root: string; trigger: string; templates: Template[] };
 type TemplateListView = TemplateList & { error: string | null };
@@ -84,25 +79,36 @@ function filterTemplates(templates: readonly Template[], name: string): Template
 
 /**
  * Mounted above every composer as an empty banner: its only job is to watch the
- * draft, close bb's own command menu, and open this plugin's popup.
+ * draft and open this plugin's popup. `experimental_useComposerCommandSearch`
+ * is not used here because it throws outside an `experimental_composer`
+ * component, and the default trigger avoids bb's own `/` menu instead.
  */
 function TriggerWatcher() {
   const composer = useComposer();
-  const commandSearch = experimental_useComposerCommandSearch();
   const { error, root, templates } = useTemplateList();
+  const [refused, setRefused] = useState(false);
   const text = composer.text;
 
   useEffect(() => {
-    if (text.length !== 1 || text !== triggerChar) return;
-    // A plugin cannot add rows to bb's command menu, so remove the menu instead.
-    commandSearch.search(null);
+    if (text !== triggerChar) {
+      setRefused(false);
+      return;
+    }
     if (!composer.experimental_openPopup(POPUP_ID)) {
+      setRefused(true);
       composer.replace({ text: "", mentions: [] });
     }
-  }, [composer, commandSearch, text]);
+  }, [composer, text]);
 
   if (error !== null) {
     return <div className="bbtpl-note">Prompt templates: {error}</div>;
+  }
+  if (refused) {
+    return (
+      <div className="bbtpl-note">
+        Prompt templates: BB refused to open the template list in this composer.
+      </div>
+    );
   }
   if (templates.length === 0) {
     return (

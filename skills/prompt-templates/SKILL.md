@@ -6,8 +6,8 @@ description: List the prompt templates BB's composer offers on the trigger chara
 # Prompt templates
 
 BB's composer opens a template list when the draft is empty and the trigger
-character is typed first. Templates are Markdown files read once per plugin
-load from `<dataDir>/templates/<name>.md`.
+character (by default `=`) is typed first. Templates are Markdown files read
+once per plugin load from `<dataDir>/templates/<name>.md`.
 
 Each file has `description` and optional `argument-hint` frontmatter plus a body;
 `$ARGUMENTS` in the body receives everything typed after the template name. A

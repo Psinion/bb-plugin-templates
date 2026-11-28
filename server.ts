@@ -24,7 +24,9 @@ export const rpcContract = defineRpcContract({
   },
 });
 
-const DEFAULT_TRIGGER = "/";
+// `=`, not `/`: bb opens its own command menu on `/` and `$`, and a plugin
+// cannot suppress that menu from a composer customization.
+const DEFAULT_TRIGGER = "=";
 
 /** Template files are `<name>.md` directly in the root; a `_`-prefixed file documents the root. */
 function isTemplateFile(fileName: string): boolean {
@@ -80,7 +82,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "string",
       label: "Trigger character",
       description:
-        "Typed first in an empty composer to open the template list. Avoid @ and $ — bb owns them.",
+        "Typed first in an empty composer to open the template list. Avoid /, $ and @ — bb owns them.",
       default: DEFAULT_TRIGGER,
     },
   });

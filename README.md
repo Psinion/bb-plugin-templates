@@ -1,6 +1,6 @@
 # bb-plugin-templates
 
-Type the trigger character (`/` by default) in an empty BB composer, pick a
+Type the trigger character (`=` by default) in an empty BB composer, pick a
 template, get its text in the draft. Nothing is injected into the agent's
 context — the expanded text is an ordinary message.
 
@@ -29,8 +29,11 @@ The list is scanned when the plugin loads — after editing a file run
 
 ## Usage
 
-- Type `/` with an empty draft → the template list opens; keep typing to filter,
-  arrows or Tab to move, Enter to insert, Escape to cancel (the `/` is removed).
+- Type `=` with an empty draft → the template list opens; keep typing to filter,
+  arrows or Tab to move, Enter to insert, Escape to cancel (the `=` is removed).
+  The characters you type after it land in the list's own filter field, which BB
+  focuses for you; the draft keeps the trigger character until you choose or
+  cancel.
 - Or the `+` menu → "Prompt templates".
 - `bb templates list [--json]` — what the server has loaded, plus the root path
   and the trigger character.
@@ -39,11 +42,11 @@ The list is scanned when the plugin loads — after editing a file run
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `trigger` | `/` | Single character that opens the list. Avoid `@` and `$`; bb owns them. |
+| `trigger` | `=` | Single character that opens the list. Avoid `/`, `$` and `@` — BB owns them: its command menu opens on `/` and `$`, and a plugin cannot suppress that menu. |
 
 ```
-bb plugin config templates set trigger =
-bb plugin reload templates
+bb plugin config templates set trigger !
+bb plugin reload templates   # the trigger is read once per plugin load
 ```
 
 ## Build and install
