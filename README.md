@@ -30,15 +30,17 @@ The list is scanned when the plugin loads — after editing a file run
 ## Usage
 
 - Type `=` with an empty draft → the template list opens; keep typing to filter,
-  arrows or Tab to move, Enter to insert, Escape to cancel (the `=` is removed).
-  The characters you type after it land in the list's own filter field, which BB
-  focuses for you; the draft keeps the trigger character until you choose or
-  cancel.
-- Arguments have two entrances. Type them in the filter after a space
-  (`grill-me godot ecs` → Enter inserts them substituted), or press Enter with
-  the filter holding only a name and type them in the draft: a template whose
-  `$ARGUMENTS` sits at the end is expanded with an empty last line and the caret
-  parked there.
+  arrows to move, `Tab` to drop the selected name into the filter, Enter to
+  insert, Escape to cancel (the `=` is removed). The characters you type after
+  the trigger land in the list's own filter field, which BB focuses for you; the
+  draft keeps the trigger character until you choose or cancel. The list fills
+  the composer's width.
+- Arguments have two entrances. `Tab` on the selected row writes its name into
+  the filter, so you type ` <arguments>` there and press Enter (the footer
+  echoes them); or press Enter with the filter holding only a name and type the
+  arguments in the draft — a template whose `$ARGUMENTS` is at the end is
+  expanded with an empty last line and the caret parked there. You can also type
+  `name arguments` straight into the filter.
 - Or the `+` menu → "Prompt templates".
 - `bb templates list [--json]` — what the server has loaded, plus the root path
   and the trigger character.

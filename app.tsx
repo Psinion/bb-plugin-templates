@@ -157,13 +157,31 @@ function TemplatePicker() {
     composer.focus();
   }
 
+  /** Writes the name into the filter, leaving the caret ready for arguments. */
+  function commitName(template: Template): void {
+    const next = `${template.name} `;
+    setFilter(next);
+    setActive(0);
+    const input = inputRef.current;
+    if (input !== null) {
+      input.focus();
+      input.setSelectionRange(next.length, next.length);
+    }
+  }
+
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
-    if (event.key === "ArrowDown" || event.key === "Tab") {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       setActive((index) => (matches.length === 0 ? 0 : (index + 1) % matches.length));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((index) => (matches.length === 0 ? 0 : (index - 1 + matches.length) % matches.length));
+    } else if (event.key === "Tab") {
+      // Tab keeps the popup open: the name lands in the filter so arguments can
+      // be typed after it. Enter is what expands and closes.
+      event.preventDefault();
+      const template = matches[selectedIndex];
+      if (template !== undefined) commitName(template);
     } else if (event.key === "Enter") {
       event.preventDefault();
       const template = matches[selectedIndex];
@@ -218,6 +236,7 @@ function TemplatePicker() {
       </div>
       <div className="bbtpl-keys">
         <span>&uarr;&darr; move</span>
+        <span>Tab name</span>
         <span>&crarr; insert</span>
         <span>Esc close</span>
         <span className="bbtpl-keys-hint">
