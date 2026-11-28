@@ -40,4 +40,11 @@
 
 ## Гейты
 
-(заполняются по мере готовности шагов)
+- [x] Сервер: скан `<dataDir>/templates` + RPC + CLI. `bb templates list` →
+  `grill-me  topic  A relentless interview…` и `grill-with-docs  topic  …`;
+  `bb plugin logs templates` → `templates: 2 in C:\Users\Psinion\.bb\templates, trigger "/"`;
+  `bb plugin list` → `templates@0.1.0 running`, `handlers: 2 calls`. Вердикт: каталог
+  читается и отдаётся, dogfood-шаблоны на месте. Коммит `2549b47`.
+- [ ] Фронтенд: `/` в пустом композоре → наш попап, меню bb закрыто, стрелки/Enter/Esc
+  работают, `/` снимается при отмене. UI проверяется руками (bb 0.50.1, окно приложения),
+  тестов по решению пользователя нет. Ждёт прогона.
