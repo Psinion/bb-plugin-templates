@@ -1,0 +1,77 @@
+/* bb-plugin-templates — the composer's template list. BB theme tokens only, so
+   the popup follows the app palette instead of inventing one. */
+
+.bbtpl-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 320px;
+  max-width: 620px;
+  padding: 6px 0;
+}
+
+.bbtpl-filter {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-hairline, var(--border, rgba(128, 128, 128, 0.3)));
+  border-radius: 6px;
+  background: var(--popover, transparent);
+  color: var(--popover-foreground, var(--foreground, inherit));
+  font: inherit;
+}
+
+.bbtpl-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.bbtpl-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bbtpl-row[data-active="true"] {
+  background: var(--accent, rgba(128, 128, 128, 0.18));
+}
+
+.bbtpl-name {
+  flex: 0 0 auto;
+  min-width: 9ch;
+  font-weight: 600;
+}
+
+.bbtpl-hint {
+  flex: 0 0 auto;
+  color: var(--muted-foreground, currentColor);
+  font-style: italic;
+}
+
+.bbtpl-desc {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground, currentColor);
+}
+
+.bbtpl-note {
+  padding: 4px 8px;
+  color: var(--muted-foreground, currentColor);
+  font-size: 12px;
+}
+
+.bbtpl-dim {
+  opacity: 0.35;
+}

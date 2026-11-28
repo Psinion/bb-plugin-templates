@@ -1,0 +1,58 @@
+# bb-plugin-templates
+
+Type the trigger character (`/` by default) in an empty BB composer, pick a
+template, get its text in the draft. Nothing is injected into the agent's
+context — the expanded text is an ordinary message.
+
+## Layout
+
+```
+~/.bb/templates/<name>.md
+```
+
+```markdown
+---
+description: One line shown in the list.
+argument-hint: "topic"
+---
+
+Read and follow the instructions in:
+- `path/to/SKILL.md`
+
+$ARGUMENTS
+```
+
+Everything typed after the name replaces `$ARGUMENTS`; a body without that token
+ignores typed arguments. Files starting with `_` and subdirectories are ignored.
+The list is scanned when the plugin loads — after editing a file run
+`bb plugin reload templates`.
+
+## Usage
+
+- Type `/` with an empty draft → the template list opens; keep typing to filter,
+  arrows or Tab to move, Enter to insert, Escape to cancel (the `/` is removed).
+- Or the `+` menu → "Prompt templates".
+- `bb templates list [--json]` — what the server has loaded, plus the root path
+  and the trigger character.
+
+## Settings
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `trigger` | `/` | Single character that opens the list. Avoid `@` and `$`; bb owns them. |
+
+```
+bb plugin config templates set trigger =
+bb plugin reload templates
+```
+
+## Build and install
+
+```
+npm install
+bb plugin build
+bb plugin install . --yes
+bb plugin dev          # rebuild + reload on every change
+```
+
+Design decisions and open risks: `PLAN.md`.

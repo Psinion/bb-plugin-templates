@@ -1,0 +1,232 @@
+// bb-plugin-templates — frontend: the composer's template list.
+//
+// Compiled by `bb plugin build` into dist/app.js + dist/app.css. React and
+// @get-bb/plugin-sdk/app come from the BB app at load time, so this file is
+// loaded by BB and never imported directly.
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  definePluginApp,
+  experimental_useComposerCommandSearch,
+  useComposer,
+  useRpc,
+} from "@get-bb/plugin-sdk/app";
+import type { rpcContract, Template } from "./server";
+import "./app.css";
+
+const POPUP_ID = "template-picker";
+const ARGUMENTS_TOKEN = "$ARGUMENTS";
+
+// The rich-text rule runs synchronously and cannot await the settings RPC, so
+// the loaded trigger is cached here and the next draft change repaints with it.
+let triggerChar = "/";
+
+type TemplateList = { root: string; trigger: string; templates: Template[] };
+type TemplateListView = TemplateList & { error: string | null };
+
+function useTemplateList(): TemplateListView {
+  const rpc = useRpc<typeof rpcContract>();
+  const [list, setList] = useState<TemplateList | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    rpc.call("templates_list").then(
+      (result) => {
+        if (!mounted) return;
+        triggerChar = result.trigger;
+        setList(result);
+      },
+      (cause: unknown) => {
+        if (mounted) setError(cause instanceof Error ? cause.message : String(cause));
+      },
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [rpc]);
+  return {
+    root: list?.root ?? "",
+    trigger: list?.trigger ?? triggerChar,
+    templates: list?.templates ?? [],
+    error,
+  };
+}
+
+/** The filter's first token names the template; the rest is what `$ARGUMENTS` receives. */
+function splitFilter(filter: string): { name: string; args: string } {
+  const trimmed = filter.trim();
+  const breakPoint = trimmed.search(/\s/);
+  if (breakPoint === -1) return { name: trimmed, args: "" };
+  return { name: trimmed.slice(0, breakPoint), args: trimmed.slice(breakPoint + 1).trim() };
+}
+
+/** A template without the token keeps its body as-is: typed arguments are dropped, never appended. */
+function expand(template: Template, args: string): string {
+  const at = template.body.indexOf(ARGUMENTS_TOKEN);
+  if (at === -1) return template.body;
+  const before = template.body.slice(0, at);
+  const after = template.body.slice(at + ARGUMENTS_TOKEN.length);
+  if (args === "") return (before.replace(/[ \t]+$/, "") + after).trim();
+  return (before + args + after).trim();
+}
+
+/** Prefix matches first, then any-name matches; both stay alphabetical. */
+function filterTemplates(templates: readonly Template[], name: string): Template[] {
+  if (name === "") return [...templates];
+  const needle = name.toLowerCase();
+  const starts = templates.filter((template) => template.name.toLowerCase().startsWith(needle));
+  const contains = templates.filter(
+    (template) =>
+      !template.name.toLowerCase().startsWith(needle) &&
+      template.name.toLowerCase().includes(needle),
+  );
+  return [...starts, ...contains];
+}
+
+/**
+ * Mounted above every composer as an empty banner: its only job is to watch the
+ * draft, close bb's own command menu, and open this plugin's popup.
+ */
+function TriggerWatcher() {
+  const composer = useComposer();
+  const commandSearch = experimental_useComposerCommandSearch();
+  const { error, root, templates } = useTemplateList();
+  const text = composer.text;
+
+  useEffect(() => {
+    if (text.length !== 1 || text !== triggerChar) return;
+    // A plugin cannot add rows to bb's command menu, so remove the menu instead.
+    commandSearch.search(null);
+    if (!composer.experimental_openPopup(POPUP_ID)) {
+      composer.replace({ text: "", mentions: [] });
+    }
+  }, [composer, commandSearch, text]);
+
+  if (error !== null) {
+    return <div className="bbtpl-note">Prompt templates: {error}</div>;
+  }
+  if (templates.length === 0) {
+    return (
+      <div className="bbtpl-note">
+        Prompt templates: no templates in {root || "<dataDir>/templates"} — add
+        <code> &lt;name&gt;.md</code> files, then run <code>bb plugin reload templates</code>.
+      </div>
+    );
+  }
+  return null;
+}
+
+function TemplatePicker() {
+  const composer = useComposer();
+  const { templates, error } = useTemplateList();
+  const [filter, setFilter] = useState("");
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const matches = useMemo(
+    () => filterTemplates(templates, splitFilter(filter).name),
+    [templates, filter],
+  );
+  const selectedIndex = Math.min(active, Math.max(matches.length - 1, 0));
+
+  useEffect(() => {
+    // Dismissal is host-owned (Escape, outside click), so the trigger character
+    // the user typed is cleaned up when this popup unmounts by any of them.
+    return () => {
+      if (composer.text === triggerChar) composer.replace({ text: "", mentions: [] });
+    };
+  }, [composer]);
+
+  function choose(template: Template): void {
+    const { args } = splitFilter(filter);
+    composer.replace({ text: expand(template, args), mentions: [] });
+    composer.experimental_closePopup();
+    composer.focus();
+  }
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+    if (event.key === "ArrowDown" || event.key === "Tab") {
+      event.preventDefault();
+      setActive((index) => (matches.length === 0 ? 0 : (index + 1) % matches.length));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((index) => (matches.length === 0 ? 0 : (index - 1 + matches.length) % matches.length));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const template = matches[selectedIndex];
+      if (template !== undefined) choose(template);
+    }
+  }
+
+  return (
+    <div className="bbtpl-popup" onKeyDown={onKeyDown}>
+      <input
+        ref={inputRef}
+        className="bbtpl-filter"
+        value={filter}
+        placeholder="template name, then arguments"
+        spellCheck={false}
+        onChange={(event) => {
+          setFilter(event.target.value);
+          setActive(0);
+        }}
+      />
+      {error !== null ? <div className="bbtpl-note">{error}</div> : null}
+      <div ref={listRef} className="bbtpl-list">
+        {matches.length === 0 ? (
+          <div className="bbtpl-note">Nothing found.</div>
+        ) : (
+          matches.map((template, index) => (
+            <button
+              key={template.name}
+              type="button"
+              className="bbtpl-row"
+              data-active={index === selectedIndex ? "true" : undefined}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(template)}
+            >
+              <span className="bbtpl-name">{template.name}</span>
+              {template.argumentHint !== null ? (
+                <span className="bbtpl-hint">{template.argumentHint}</span>
+              ) : null}
+              {template.description !== null ? (
+                <span className="bbtpl-desc">{template.description}</span>
+              ) : null}
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default definePluginApp((app) => {
+  app.composer.customize({
+    id: "prompt-templates",
+    banners: [{ id: "trigger-watcher", chrome: "bare", component: TriggerWatcher }],
+    experimental_popups: [{ id: POPUP_ID, label: "Prompt templates", component: TemplatePicker }],
+    plusMenu: [
+      {
+        id: "prompt-templates",
+        label: "Prompt templates",
+        description: "Insert a template from the templates folder",
+        run: ({ composer }) => {
+          composer.experimental_openPopup(POPUP_ID);
+        },
+      },
+    ],
+    richText: {
+      effects: [
+        {
+          id: "trigger",
+          match: (text) => (text === triggerChar ? [{ from: 0, to: 1 }] : []),
+          className: "bbtpl-dim",
+        },
+      ],
+    },
+  });
+});
