@@ -58,10 +58,13 @@ function splitFilter(filter: string): { name: string; args: string } {
 function expand(template: Template, args: string): string {
   const at = template.body.indexOf(ARGUMENTS_TOKEN);
   if (at === -1) return template.body;
-  const before = template.body.slice(0, at);
+  const before = template.body.slice(0, at).replace(/[ \t]+$/, "");
   const after = template.body.slice(at + ARGUMENTS_TOKEN.length);
-  if (args === "") return (before.replace(/[ \t]+$/, "") + after).trim();
-  return (before + args + after).trim();
+  if (args !== "") return (before + args + after).trim();
+  // Nothing typed yet: keep the token's line empty, so the caret composer.focus()
+  // parks at the end sits where the arguments belong.
+  const joined = before + after;
+  return /\n\s*$/.test(joined) ? joined.replace(/\s+$/, "") + "\n\n" : joined.trim();
 }
 
 /** Prefix matches first, then any-name matches; both stay alphabetical. */
@@ -173,6 +176,10 @@ function TemplatePicker() {
       <input
         ref={inputRef}
         className="bbtpl-filter"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="bbtpl-list"
+        aria-autocomplete="list"
         value={filter}
         placeholder="template name, then arguments"
         spellCheck={false}
@@ -182,7 +189,8 @@ function TemplatePicker() {
         }}
       />
       {error !== null ? <div className="bbtpl-note">{error}</div> : null}
-      <div ref={listRef} className="bbtpl-list">
+      <div className="bbtpl-group">Templates</div>
+      <div id="bbtpl-list" ref={listRef} className="bbtpl-list" role="listbox" aria-label="Templates">
         {matches.length === 0 ? (
           <div className="bbtpl-note">Nothing found.</div>
         ) : (
@@ -190,6 +198,8 @@ function TemplatePicker() {
             <button
               key={template.name}
               type="button"
+              role="option"
+              aria-selected={index === selectedIndex}
               className="bbtpl-row"
               data-active={index === selectedIndex ? "true" : undefined}
               onMouseEnter={() => setActive(index)}
@@ -205,6 +215,16 @@ function TemplatePicker() {
             </button>
           ))
         )}
+      </div>
+      <div className="bbtpl-keys">
+        <span>&uarr;&darr; move</span>
+        <span>&crarr; insert</span>
+        <span>Esc close</span>
+        <span className="bbtpl-keys-hint">
+          {splitFilter(filter).args === ""
+            ? "type a space after the name for arguments"
+            : `arguments: ${splitFilter(filter).args}`}
+        </span>
       </div>
     </div>
   );

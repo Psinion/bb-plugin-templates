@@ -34,6 +34,11 @@ The list is scanned when the plugin loads — after editing a file run
   The characters you type after it land in the list's own filter field, which BB
   focuses for you; the draft keeps the trigger character until you choose or
   cancel.
+- Arguments have two entrances. Type them in the filter after a space
+  (`grill-me godot ecs` → Enter inserts them substituted), or press Enter with
+  the filter holding only a name and type them in the draft: a template whose
+  `$ARGUMENTS` sits at the end is expanded with an empty last line and the caret
+  parked there.
 - Or the `+` menu → "Prompt templates".
 - `bb templates list [--json]` — what the server has loaded, plus the root path
   and the trigger character.
