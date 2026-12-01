@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Prompt Templates",
-    "description": "Type / in the composer and pick a template from ~/.bb/templates — expanded into the draft, nothing injected into the agent context.",
+    "description": "Type = in the composer and pick a template from ~/.bb/templates — expanded into the draft, nothing injected into the agent context.",
     "branding": {
       "icon": "Zap"
     },

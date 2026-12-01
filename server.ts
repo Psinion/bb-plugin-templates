@@ -47,15 +47,23 @@ function unquote(value: string): string {
   return trimmed;
 }
 
-/** Frontmatter is two `---` fences plus `key: value` lines; everything after is body. Pi prompt files use the same shape, so one file works in both tools. */
+/**
+ * Frontmatter is two `---` fences plus `key: value` lines; everything after is body. Pi prompt
+ * files use the same shape, so one file works in both tools. Windows editors write CRLF and
+ * PowerShell 5.1 prepends a UTF-8 BOM, and both silently break a literal `---\n` test: the fence
+ * goes unrecognized, the description vanishes from the list and the frontmatter leaks into the
+ * text the composer inserts. So the file is normalized before anything is matched — the body the
+ * composer inserts is LF too.
+ */
 export function parseTemplate(name: string, raw: string): Template {
+  const text = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   let description: string | null = null;
   let argumentHint: string | null = null;
-  let body = raw;
-  if (raw.startsWith("---\n")) {
-    const closing = raw.indexOf("\n---", 4);
+  let body = text;
+  if (text.startsWith("---\n")) {
+    const closing = text.indexOf("\n---", 4);
     if (closing !== -1) {
-      for (const line of raw.slice(4, closing).split("\n")) {
+      for (const line of text.slice(4, closing).split("\n")) {
         const separator = line.indexOf(":");
         if (separator === -1) continue;
         const key = line.slice(0, separator).trim().toLowerCase();
@@ -63,8 +71,8 @@ export function parseTemplate(name: string, raw: string): Template {
         if (key === "description" && value !== "") description = value;
         if (key === "argument-hint" && value !== "") argumentHint = value;
       }
-      const afterFence = raw.indexOf("\n", closing + 4);
-      body = afterFence === -1 ? "" : raw.slice(afterFence + 1);
+      const afterFence = text.indexOf("\n", closing + 4);
+      body = afterFence === -1 ? "" : text.slice(afterFence + 1);
     }
   }
   return { name, description, argumentHint, body: body.trim() };
@@ -100,7 +108,15 @@ export default async function plugin(bb: BbPluginApi) {
       if (!entry.isFile() || !isTemplateFile(entry.name)) continue;
       try {
         const raw = await readFile(join(root, entry.name), "utf8");
-        templates.push(parseTemplate(templateNameOf(entry.name), raw));
+        const template = parseTemplate(templateNameOf(entry.name), raw);
+        // A template with no description is almost always an unrecognized fence, not an
+        // intentional blank, so say which file and what to fix instead of staying silent.
+        if (template.description === null) {
+          bb.log.warn(
+            `${entry.name}: no description — the "---" fence must be the very first line; typed arguments will be ignored without $ARGUMENTS`,
+          );
+        }
+        templates.push(template);
       } catch (cause) {
         bb.log.warn(`skipped ${entry.name}: ${String(cause)}`);
       }
@@ -128,7 +144,11 @@ export default async function plugin(bb: BbPluginApi) {
       if (command !== undefined && command !== "list") return { exitCode: 1, stderr: usage };
       if (rest.length > 0) return { exitCode: 1, stderr: usage };
       const rows = cache.map((template) =>
-        [template.name, template.argumentHint ?? "", template.description ?? ""].join("  "),
+        [
+          template.name,
+          template.argumentHint ?? "",
+          template.description ?? "<no description>",
+        ].join("  "),
       );
       const text = cache.length === 0 ? `No templates in ${root}.` : rows.join("\n");
       return {
