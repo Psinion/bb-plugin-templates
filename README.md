@@ -4,6 +4,30 @@ Type the trigger character (`=` by default) in an empty BB composer, pick a
 template, get its text in the draft. Nothing is injected into the agent's
 context — the expanded text is an ordinary message.
 
+## Install
+
+```
+bb plugin install git:https://github.com/Psinion/bb-plugin-templates.git --yes
+```
+
+BB clones the repository, installs the plugin's dependencies and builds it
+itself — no `npm install`, no `bb plugin build` on the target machine. Needs BB
+0.50 or newer (plugin SDK 0.6.157+); with no `@<ref>` the default branch is
+what gets installed.
+
+The list is empty until you write templates into `~/.bb/templates` — the folder
+is per BB install, on Windows `C:\Users\<you>\.bb\templates`. Templates are not
+shipped by the plugin; their format is below. Reload after editing a file and
+check what the server loaded:
+
+```
+bb plugin reload templates
+bb templates list          # root path, trigger character, loaded templates
+```
+
+Later: `bb plugin update templates` to pull a newer version, `bb plugin remove
+templates` to drop the plugin and its settings.
+
 ## Layout
 
 ```
@@ -56,13 +80,17 @@ bb plugin config templates set trigger !
 bb plugin reload templates   # the trigger is read once per plugin load
 ```
 
-## Build and install
+## Development
 
 ```
 npm install
-bb plugin build
-bb plugin install . --yes
-bb plugin dev          # rebuild + reload on every change
+bb plugin build                # dist/ for a local path: install; git: builds it itself
+bb plugin install . --yes      # install this checkout instead of the repository
+bb plugin dev                  # rebuild + reload on every change
 ```
+
+`git:` and `path:` sources replace each other for the same plugin id, so
+switching a local checkout over to the repository — or back — is just the other
+command, no removal in between.
 
 Design decisions and open risks: `PLAN.md`.
